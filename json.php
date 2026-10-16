@@ -10,6 +10,7 @@
  */
 
 @require_once('config.inc.php');
+require_once('telaris-auth.inc.php');	// Telaris session + auth bridge; starts the session before any output
 require_once('log.inc.php');
 log_msg('info', '--- json request ---');
 require_once('common.inc.php');
@@ -88,20 +89,10 @@ if (!($m = get_service($method))) {
 	die();
 }
 
-// check authentication
-if (isset($m['auth']) && $m['auth']) {
-	if (!is_auth()) {
-		// custom login page on: answer with JSON the editor can act on
-		// (redirect to /login) instead of a header-only 401 the XHR would
-		// surface as an opaque "status 401" error
-		if (LOGIN_SECRET !== '') {
-			header($_SERVER['SERVER_PROTOCOL'].' 401 Unauthorized');
-			echo json_encode(['auth' => 1]);
-			die();
-		}
-		prompt_auth(true);
-	}
-}
+// check authentication via the Telaris bridge (replaces hotglue's global
+// single-password is_auth(); enforces editor session + per-galaxy seat + CSRF,
+// and rejects read-only/mirrored galaxies with 403.009 parity).
+telaris_hg_authorize_json($method, !empty($m['auth']), $args);
 
 if (isset($m['cross-origin']) && $m['cross-origin']) {
 	// output cross-origin header if requested
