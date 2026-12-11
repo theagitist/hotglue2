@@ -212,5 +212,6 @@
 	"heading level": "niveau de titre",
 	"new text object": "nouvel objet texte",
 	"edit html source - switch between visual and source editing": "modifier le source html : basculer entre édition visuelle et source",
-	"text properties - font, size, style, color, spacing, shadow": "propriétés du texte : police, taille, style, couleur, espacement, ombre"
+	"text properties - font, size, style, color, spacing, shadow": "propriétés du texte : police, taille, style, couleur, espacement, ombre",
+	"Soundboard mode": "Mode table de son"
 }

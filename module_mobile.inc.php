@@ -31,7 +31,7 @@
  *	TUNING
  *	Override the floor in user-config.inc.php, e.g.
  *		@define('MOBILE_MIN_SCALE', '0.5');
- *	0.6 keeps text readable while fitting most pages; lower = fits wider pages
+ *	0.4 (Telaris default since 2026-11-02) keeps text readable while fitting most pages; lower = fits wider pages
  *	before horizontal scroll kicks in, at the cost of smaller text.
  *
  *	Same GPL license as the rest of hotglue.
@@ -41,7 +41,8 @@
 require_once('html.inc.php');
 
 // minimum scale factor (1.0 = never shrink, 0.0 = always fit exactly).
-@define('MOBILE_MIN_SCALE', '0.6');
+@define('MOBILE_MIN_SCALE', '0.4');	// touch screens (phones, tablets)
+@define('DESKTOP_MIN_SCALE', '0.6');	// mouse screens (unchanged since the original module)
 
 
 /**
@@ -57,19 +58,29 @@ function mobile_render_page_late($args)
 		return false;
 	}
 
+
+	// centered pages (page-layout-mode, ported from ng): the container width
+	// is what fits a phone, so lay the viewport out at that width and let the
+	// browser scale the page to the screen (desktop browsers ignore viewport
+	// meta). The scaler below is not used for them.
+	if (function_exists('page_layout') && !empty($args['page'])) {
+		$layout = page_layout($args['page']);
+		if ($layout['mode'] == 'centered') {
+			html_add_head_inline('<meta name="viewport" content="width='.intval($layout['width']).'">', 1);
+			html_add_css_inline('@media (max-width: '.intval($layout['width']).'px) and (pointer: coarse) {'.nl().
+				"\t#hg-centered-wrapper { overflow-x: clip; }".nl().'}', 5);
+			return true;
+		}
+	}
+
 	// 1) responsive viewport (vanilla hotglue emits none). prio 1 = early in <head>.
 	html_add_head_inline('<meta name="viewport" content="width=device-width, initial-scale=1">', 1);
 
 	// 2) the scaler. sanitise the floor define into a safe JS float literal.
-	$floor = floatval(MOBILE_MIN_SCALE);
-	if ($floor < 0) {
-		$floor = 0;
-	}
-	if (1 < $floor) {
-		$floor = 1;
-	}
+	$floor = max(0, min(1, floatval(MOBILE_MIN_SCALE)));
+	$desk = max(0, min(1, floatval(DESKTOP_MIN_SCALE)));
 
-	html_add_js_inline(mobile_scaler_js($floor), 7, 'mobile scale-to-fit (module_mobile)');
+	html_add_js_inline(mobile_scaler_js($floor, $desk), 7, 'mobile scale-to-fit (module_mobile)');
 
 	return true;
 }
@@ -87,17 +98,21 @@ function mobile_render_page_late($args)
  *	@param float $floor sanitised minimum scale, safe to inline
  *	@return string javascript (without <script> wrapper)
  */
-function mobile_scaler_js($floor)
+function mobile_scaler_js($floor, $desk)
 {
 	return <<<JS
 (function () {
-	var FLOOR = {$floor};
+	// touch screens may shrink further than mouse screens
+	var FLOOR = (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? {$floor} : {$desk};
 	var clip, scale, designW, designH;
+	var html = document.documentElement, bgW = 0, bgH = 0, bgPos = '';
 
 	function measure() {
 		// design size = furthest right/bottom edge of the absolutely-positioned
 		// objects. offsetParent is #hg-scale (position:relative, at 0,0).
-		var w = 0, h = 0, k = scale.children, i, el, r, b;
+		// Measure the objects themselves, not direct children: a linked object
+		// sits inside a zero-size inline <a>, which would collapse the clip.
+		var w = 0, h = 0, k = scale.querySelectorAll('.object'), i, el, r, b;
 		for (i = 0; i < k.length; i++) {
 			el = k[i];
 			r = el.offsetLeft + el.offsetWidth;
@@ -113,6 +128,14 @@ function mobile_scaler_js($floor)
 		scale.style.height = designH + 'px';
 	}
 
+	// scale the page background image with the objects, so a layer drawn to
+	// line up with it still lines up once the page shrinks (Telaris, 2026-11-14)
+	function scaleBg(s) {
+		if (!bgW) return;
+		html.style.backgroundSize = s === 1 ? '' : (bgW * s) + 'px ' + (bgH * s) + 'px';
+		html.style.backgroundPosition = s === 1 ? '' : bgPos.replace(/(-?[\d.]+)px/g, function (m, n) { return (n * s) + 'px'; });
+	}
+
 	function apply() {
 		if (!designW) return;
 		var vpW = document.documentElement.clientWidth;
@@ -121,19 +144,19 @@ function mobile_scaler_js($floor)
 			scale.style.transform = 'none';
 			clip.style.width = '';
 			clip.style.height = '';
+			scaleBg(1);
 			return;
 		}
 		if (s < FLOOR) s = FLOOR;      // floor: stop shrinking, allow h-scroll
 		scale.style.transform = 'scale(' + s + ')';
+		scaleBg(s);
 		clip.style.width = (designW * s) + 'px';
 		clip.style.height = (designH * s) + 'px';
 	}
 
 	function init() {
-		// ng's guided view (js/mobile-guided.js, deferred, so it has already run
-		// by DOMContentLoaded) owns small screens when it activates. Wrapping its
-		// absolutely-positioned canvas measures 0x0, and the overflow:hidden clip
-		// then hides the whole page.
+		// ng's own phone view (js/mobile-guided.js), if switched on in its site
+		// settings, owns small screens; wrapping its canvas would hide the page
 		if (document.getElementById('hg-mg-canvas')) return;
 		clip = document.createElement('div');
 		clip.id = 'hg-clip';
@@ -143,13 +166,26 @@ function mobile_scaler_js($floor)
 		scale.id = 'hg-scale';
 		scale.style.position = 'relative';
 		scale.style.transformOrigin = '0 0';
-		while (document.body.firstChild) {
-			scale.appendChild(document.body.firstChild);
+		// move everything into the scaler except a background video, which
+		// keeps filling the window (Telaris, 2026-11-02)
+		var kids = Array.prototype.slice.call(document.body.childNodes);
+		for (var i = 0; i < kids.length; i++) {
+			if (kids[i].nodeType === 1 && kids[i].classList.contains('page-background-video')) {
+				continue;
+			}
+			scale.appendChild(kids[i]);
 		}
 		clip.appendChild(scale);
 		document.body.appendChild(clip);
 		measure();
 		apply();
+		var cs = getComputedStyle(html), m = /url\("?(.*?)"?\)/.exec(cs.backgroundImage);
+		if (m) {
+			bgPos = cs.backgroundPosition;
+			var im = new Image();
+			im.onload = function () { bgW = im.naturalWidth; bgH = im.naturalHeight; apply(); };
+			im.src = m[1];
+		}
 		window.addEventListener('resize', apply);
 		window.addEventListener('orientationchange', apply);
 		// re-measure once images have loaded (heights can shift)
