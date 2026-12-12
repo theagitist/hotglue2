@@ -51,7 +51,6 @@ function soundboard_render_page_early($args)
 	// ponytail: ship a single un-minified edit file and load it directly,
 	// regardless of USE_MIN_FILES, to avoid hand-maintaining a .min.js twin.
 	html_add_js(base_url().'modules/soundboard/soundboard-edit.js');
-	html_add_css(base_url().'modules/soundboard/soundboard-edit.css');
 	return true;
 }
 

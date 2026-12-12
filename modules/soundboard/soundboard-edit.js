@@ -12,10 +12,8 @@
 
 // ponytail: upstream hotglue (ng-dev) has no jQuery: $ is only the $.glue namespace, so plain DOM here
 document.addEventListener('DOMContentLoaded', function() {
-	var elem = document.createElement('div');
+	var elem = $.glue.icon('audio', 'Soundboard mode');
 	elem.id = 'glue-menu-page-soundboard';
-	elem.style.width = elem.style.height = '32px';
-	elem.title = 'Soundboard mode';
 	var show = function(on) {
 		elem.classList.toggle('glue-menu-enabled', on);
 		elem.classList.toggle('glue-menu-disabled', !on);

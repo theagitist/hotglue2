@@ -1,0 +1,110 @@
+/*
+ * Telaris skin for the editor (as on Telaris0): translucent black HUD chips
+ * with a hairline white border and blur, Aurora white #e8eef0 glyphs, and
+ * Wormhole mint #00ffcc as a signal only (focus, active), never a fill.
+ * Loaded after css/edit.css in edit mode by module_theme.inc.php.
+ */
+.glue-btn-icon,
+.glue-btn-raster,
+.glue-contextmenu-left,
+.glue-contextmenu-top {
+	border: 0;
+	border-radius: 4px;
+	background-color: rgba(0, 0, 0, 0.5);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+	-webkit-backdrop-filter: blur(8px);
+	backdrop-filter: blur(8px);
+}
+.glue-btn-icon:hover,
+.glue-btn-raster:hover {
+	background-color: rgba(0, 0, 0, 0.75);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.glue-btn-icon.glue-btn-active,
+.glue-btn-icon.glue-menu-enabled {
+	box-shadow: inset 0 0 0 1px #00ffcc;
+}
+.glue-btn-icon::before,
+.glue-btn-icon.glue-sheep::after,
+.glue-btn-icon.glue-clipboard-full::after,
+.glue-btn-icon.glue-text-source-on::after {
+	background-color: #e8eef0;
+}
+.glue-btn-icon.glue-sheep::after {
+	background-color: #000;
+}
+.glue-btn-icon:focus-visible,
+.glue-btn-raster:focus-visible,
+.glue-popover :focus-visible,
+.glue-modal :focus-visible {
+	outline: 2px solid #00ffcc;
+	outline-offset: 2px;
+}
+
+/* panels and dialogs: the same HUD glass, light text */
+.glue-popover,
+.glue-modal,
+.glue-tag {
+	border: 0;
+	border-radius: 6px;
+	background: rgba(8, 12, 16, 0.88);
+	box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 8px 24px rgba(0, 0, 0, 0.4);
+	-webkit-backdrop-filter: blur(10px);
+	backdrop-filter: blur(10px);
+	color: #e8eef0;
+}
+.glue-popover-label,
+.glue-popover-note,
+.glue-modal-note,
+.glue-tag-punct,
+.glue-tag-fixed,
+.glue-upload-statusbar-label {
+	color: rgba(232, 238, 240, 0.65);
+}
+.glue-tag-name {
+	color: #e8eef0;
+}
+.glue-popover-header {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+.glue-popover-slider {
+	accent-color: #00ffcc;
+}
+.glue-popover-slider::-webkit-slider-thumb { background: #e8eef0; }
+.glue-popover-slider::-moz-range-thumb { background: #e8eef0; }
+.glue-popover input,
+.glue-popover select,
+.glue-popover textarea,
+.glue-modal input,
+.glue-modal button,
+.glue-tag-input {
+	background: rgba(255, 255, 255, 0.08);
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 3px;
+	color: #e8eef0;
+}
+.glue-tag .glue-tag-copy::before,
+.glue-tag .glue-tag-copy:hover::before {
+	background-color: #e8eef0;
+}
+.glue-upload-statusbar { background-color: rgba(255, 255, 255, 0.2); }
+.glue-upload-statusbar-done { background-color: #00ffcc; }
+
+/* the panels' own white boxes */
+.glue-font-face-list,
+.glue-code-input,
+.glue-popover-reset,
+.glue-popover-delete {
+	background: rgba(255, 255, 255, 0.08);
+	border-color: rgba(255, 255, 255, 0.25);
+	color: #e8eef0;
+}
+.glue-font-face-on {
+	background: rgba(0, 255, 204, 0.18);
+}
+.glue-font-face-arrow {
+	color: rgba(232, 238, 240, 0.65);
+}
+.glue-popover a {
+	color: #e8eef0;
+}
