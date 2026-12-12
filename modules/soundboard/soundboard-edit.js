@@ -10,35 +10,30 @@
  *	See the file COPYING for more details.
  */
 
-$(document).ready(function() {
-	var elem = $('<div id="glue-menu-page-soundboard" alt="btn" style="height: 32px; width: 32px;">');
-	$(elem).attr('title', 'Soundboard mode');
+// ponytail: upstream hotglue (ng-dev) has no jQuery: $ is only the $.glue namespace, so plain DOM here
+document.addEventListener('DOMContentLoaded', function() {
+	var elem = document.createElement('div');
+	elem.id = 'glue-menu-page-soundboard';
+	elem.style.width = elem.style.height = '32px';
+	elem.title = 'Soundboard mode';
+	var show = function(on) {
+		elem.classList.toggle('glue-menu-enabled', on);
+		elem.classList.toggle('glue-menu-disabled', !on);
+	};
 
 	// reflect the current state when the page menu opens
-	$(elem).bind('glue-menu-activate', function(e) {
-		var that = this;
+	elem.addEventListener('glue-menu-activate', function() {
 		$.glue.backend({ method: 'glue.load_object', name: $.glue.page+'.page' }, function(data) {
-			if (data && data['page-soundboard']) {
-				$(that).addClass('glue-menu-enabled');
-				$(that).removeClass('glue-menu-disabled');
-			} else {
-				$(that).addClass('glue-menu-disabled');
-				$(that).removeClass('glue-menu-enabled');
-			}
+			show(!!(data && data['page-soundboard']));
 		});
 	});
 
 	// toggle + persist
-	$(elem).bind('click', function(e) {
-		if ($(this).hasClass('glue-menu-enabled')) {
-			$(this).removeClass('glue-menu-enabled');
-			$(this).addClass('glue-menu-disabled');
-			$.glue.backend({ method: 'glue.object_remove_attr', name: $.glue.page+'.page', attr: 'page-soundboard' });
-		} else {
-			$(this).addClass('glue-menu-enabled');
-			$(this).removeClass('glue-menu-disabled');
-			$.glue.backend({ method: 'glue.update_object', name: $.glue.page+'.page', 'page-soundboard': '1' });
-		}
+	elem.addEventListener('click', function() {
+		var on = !elem.classList.contains('glue-menu-enabled');
+		show(on);
+		if (on) $.glue.backend({ method: 'glue.update_object', name: $.glue.page+'.page', 'page-soundboard': '1' });
+		else $.glue.backend({ method: 'glue.object_remove_attr', name: $.glue.page+'.page', attr: 'page-soundboard' });
 	});
 
 	$.glue.menu.register('page', elem);
